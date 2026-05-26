@@ -1,0 +1,16 @@
+# Node
+node_modules/
+.env
+
+# Python / ML
+__pycache__/
+*.pyc
+*.h5
+*.pkl
+*.pt
+
+# Models folder
+models/
+
+# System
+.DS_Store
