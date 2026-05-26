@@ -1,0 +1,383 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AgroSense — Grape Disease + Crop Intelligence</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet" />
+
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+  <style>
+    .disclaimer-inline {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 13px;
+      color: #92400e;
+      background: #fef3c7;
+      border: 1px solid #fde68a;
+      border-radius: 8px;
+      padding: 8px 14px;
+      margin-bottom: 1rem;
+    }
+    .disclaimer-inline em { font-style: normal; font-weight: 600; }
+    .disclaimer-icon { font-size: 15px; flex-shrink: 0; }
+  </style>
+</head>
+<body>
+
+  <div class="bg-blob blob-1"></div>
+  <div class="bg-blob blob-2"></div>
+  <div class="bg-blob blob-3"></div>
+
+  <div class="shell">
+
+    <!-- ══ HEADER ══════════════════════════════════════════════════════════ -->
+    <header class="site-header">
+      <div class="logo">
+        <span class="logo-leaf">🌱</span>
+        <span class="logo-text">AgroSense</span>
+      </div>
+      <p class="tagline">Grape disease detection · Crop recommendation powered by ML</p>
+    </header>
+
+    <!-- ══ TAB NAV ═════════════════════════════════════════════════════════ -->
+    <nav class="tab-nav" role="tablist">
+      <button class="tab-btn active" role="tab" aria-selected="true" data-tab="crop">
+        <span class="tab-icon">🌾</span>
+        <span class="tab-label">Crop Advisor</span>
+      </button>
+      <button class="tab-btn" role="tab" aria-selected="false" data-tab="grape">
+        <span class="tab-icon">🍇</span>
+        <span class="tab-label">Grape Disease</span>
+      </button>
+    </nav>
+
+    <!-- ══ TAB PANEL: CROP ADVISOR ═══════════════════════════════════════ -->
+    <section class="tab-panel active" id="tab-crop" role="tabpanel">
+      <div class="panel-intro">
+        <h2 class="panel-title">What should you grow?</h2>
+        <p class="panel-desc">Enter your soil &amp; climate conditions and we'll recommend the most suitable crop.</p>
+      </div>
+
+      <form id="crop-form" novalidate>
+        <div class="field-grid">
+          <div class="field-card">
+            <div class="field-icon">N</div>
+            <label for="N">Nitrogen</label>
+            <input type="number" id="N" name="N" step="any" required placeholder="e.g. 90" />
+            <span class="field-unit">kg/ha</span>
+          </div>
+          <div class="field-card">
+            <div class="field-icon">P</div>
+            <label for="P">Phosphorus</label>
+            <input type="number" id="P" name="P" step="any" required placeholder="e.g. 42" />
+            <span class="field-unit">kg/ha</span>
+          </div>
+          <div class="field-card">
+            <div class="field-icon">K</div>
+            <label for="K">Potassium</label>
+            <input type="number" id="K" name="K" step="any" required placeholder="e.g. 43" />
+            <span class="field-unit">kg/ha</span>
+          </div>
+          <div class="field-card">
+            <div class="field-icon">🌡</div>
+            <label for="temperature">Temperature</label>
+            <input type="number" id="temperature" name="temperature" step="any" required placeholder="e.g. 20.8" />
+            <span class="field-unit">°C</span>
+          </div>
+          <div class="field-card">
+            <div class="field-icon">💧</div>
+            <label for="humidity">Humidity</label>
+            <input type="number" id="humidity" name="humidity" step="any" required placeholder="e.g. 82" />
+            <span class="field-unit">%</span>
+          </div>
+          <div class="field-card">
+            <div class="field-icon">⚗</div>
+            <label for="ph">pH Value</label>
+            <input type="number" id="ph" name="ph" step="any" required placeholder="e.g. 6.5" />
+            <span class="field-unit">0–14</span>
+          </div>
+          <div class="field-card wide">
+            <div class="field-icon">🌧</div>
+            <label for="rainfall">Rainfall</label>
+            <input type="number" id="rainfall" name="rainfall" step="any" required placeholder="e.g. 202.9" />
+            <span class="field-unit">mm</span>
+          </div>
+        </div>
+        <button type="submit" class="action-btn" id="crop-btn">
+          <span class="btn-inner">Analyse &amp; Recommend</span>
+          <span class="btn-spinner hidden"></span>
+        </button>
+      </form>
+
+      <div id="crop-result" class="result-block hidden" role="status">
+        <div class="result-badge">✅ Recommended Crop</div>
+        <p id="crop-name" class="result-headline"></p>
+        <p class="result-sub">Based on the soil and climate data you provided.</p>
+        <div id="spider-chart-container" class="spider-chart-container">
+          <canvas id="spider-chart" width="350" height="350"></canvas>
+          <p class="chart-note">Normalised values (0‑100%) for easier comparison</p>
+        </div>
+      </div>
+      <div id="crop-error" class="error-block hidden" role="alert">
+        <span class="error-icon">⚠️</span>
+        <p id="crop-error-msg"></p>
+      </div>
+    </section>
+
+    <!-- ══ TAB PANEL: GRAPE DISEASE ═════════════════════════════════════ -->
+    <section class="tab-panel" id="tab-grape" role="tabpanel" hidden>
+      <div class="panel-intro">
+        <h2 class="panel-title">Detect Grape Leaf Disease</h2>
+        <p class="panel-desc">Upload a photo of a <strong>grape leaf</strong> — the Xception model (99.94% accuracy) identifies Black Rot, ESCA, Leaf Blight, or Healthy.</p>
+      </div>
+
+      <p class="disclaimer-inline"><span class="disclaimer-icon">⚠️</span> Upload only <em>grape leaf</em> images — other images will be rejected.</p>
+
+      <div class="drop-zone" id="grape-drop-zone" tabindex="0" role="button" aria-label="Upload grape leaf">
+        <div class="drop-inner" id="grape-drop-inner">
+          <div class="drop-icon">🍇</div>
+          <p class="drop-primary">Drag &amp; drop a grape leaf photo here</p>
+          <p class="drop-secondary">or <label class="file-link" for="grape-file-input">browse from your device</label></p>
+          <p class="drop-hint">JPG, PNG, WEBP — max 10 MB</p>
+        </div>
+        <img id="grape-preview-img" class="preview-img hidden" alt="Uploaded grape leaf" />
+        <input type="file" id="grape-file-input" accept="image/*" class="sr-only" />
+      </div>
+
+      <button class="action-btn" id="grape-detect-btn" disabled>
+        <span class="btn-inner">Detect Grape Disease</span>
+        <span class="btn-spinner hidden"></span>
+      </button>
+
+      <div id="grape-result" class="result-block hidden" role="status">
+        <div id="grape-badge" class="result-badge"></div>
+        <p class="result-meta-plant">Grape</p>
+        <p id="grape-cond" class="result-headline"></p>
+        <div class="conf-bar-wrap">
+          <div class="conf-bar-track">
+            <div id="grape-conf-fill" class="conf-bar-fill"></div>
+          </div>
+          <span id="grape-conf-label" class="conf-bar-label"></span>
+        </div>
+        <div id="grape-top3" class="top3-list"></div>
+      </div>
+
+      <div id="grape-error" class="error-block hidden" role="alert">
+        <span class="error-icon">⚠️</span>
+        <p id="grape-error-msg"></p>
+      </div>
+
+      <details class="classes-details">
+        <summary>View supported grape disease classes (4 classes)</summary>
+        <ul class="classes-list">
+          <li><span class="cls-plant">Grape</span> <span class="cls-cond">Black Rot</span></li>
+          <li><span class="cls-plant">Grape</span> <span class="cls-cond">ESCA</span></li>
+          <li><span class="cls-plant">Grape</span> <span class="cls-cond cls-healthy">Healthy</span></li>
+          <li><span class="cls-plant">Grape</span> <span class="cls-cond">Leaf Blight</span></li>
+        </ul>
+      </details>
+    </section>
+
+    <!-- ══ FOOTER ═══════════════════════════════════════════════════════════ -->
+    <footer class="site-footer">
+      <p>Grape Xception 99.94% · Crop Model: Random Forest 99.4%</p>
+    </footer>
+
+  </div><!-- /shell -->
+
+  <script>
+  // ── Shared helpers ──────────────────────────────────────────────────
+  function setLoading(btn, loading) {
+    const inner   = btn.querySelector('.btn-inner');
+    const spinner = btn.querySelector('.btn-spinner');
+    btn.disabled  = loading;
+    inner.classList.toggle('hidden', loading);
+    spinner.classList.toggle('hidden', !loading);
+  }
+
+  function hideAll(...ids) {
+    ids.forEach(id => document.getElementById(id).classList.add('hidden'));
+  }
+
+  // ── Tab switching ────────────────────────────────────────────────────
+  document.querySelectorAll('.tab-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const target = btn.dataset.tab;
+      document.querySelectorAll('.tab-btn').forEach(b => {
+        b.classList.toggle('active', b === btn);
+        b.setAttribute('aria-selected', b === btn);
+      });
+      document.querySelectorAll('.tab-panel').forEach(p => {
+        const active = p.id === `tab-${target}`;
+        p.classList.toggle('active', active);
+        p.hidden = !active;
+      });
+    });
+  });
+
+  // ── Crop Advisor ────────────────────────────────────────────────────
+  const FEATURES       = ['N', 'P', 'K', 'temperature', 'humidity', 'ph', 'rainfall'];
+  const FEATURE_LABELS = ['Nitrogen', 'Phosphorus', 'Potassium', 'Temperature', 'Humidity', 'pH', 'Rainfall'];
+  const MAX_VALS       = { N: 200, P: 100, K: 200, temperature: 50, humidity: 100, ph: 14, rainfall: 500 };
+  let spiderChart = null;
+
+  document.getElementById('crop-form').addEventListener('submit', async e => {
+    e.preventDefault();
+    const btn = document.getElementById('crop-btn');
+    hideAll('crop-result', 'crop-error');
+    setLoading(btn, true);
+
+    const inputValues = {};
+    FEATURES.forEach(f => { inputValues[f] = parseFloat(document.getElementById(f).value) || 0; });
+
+    try {
+      const fd  = new FormData(e.target);
+      const res = await fetch('/predict', { method: 'POST', body: fd });
+      const d   = await res.json();
+
+      if (res.ok) {
+        document.getElementById('crop-name').textContent = d.crop;
+        document.getElementById('crop-result').classList.remove('hidden');
+
+        const ctx = document.getElementById('spider-chart').getContext('2d');
+        if (spiderChart) spiderChart.destroy();
+
+        const normalized = FEATURES.map(f => Math.min(100, ((inputValues[f] / (MAX_VALS[f] || 1)) * 100)));
+
+        spiderChart = new Chart(ctx, {
+          type: 'radar',
+          data: {
+            labels: FEATURE_LABELS,
+            datasets: [{
+              label: 'Your Input',
+              data: normalized,
+              backgroundColor: 'rgba(45, 106, 79, 0.15)',
+              borderColor: '#2d6a4f',
+              borderWidth: 2,
+              pointBackgroundColor: '#2d6a4f',
+              pointBorderColor: '#fff',
+              pointHoverRadius: 5
+            }]
+          },
+          options: {
+            scales: { r: { beginAtZero: true, max: 100, ticks: { stepSize: 20, backdropColor: 'transparent' } } },
+            plugins: {
+              tooltip: {
+                callbacks: { label: ctx => `${ctx.raw.toFixed(1)}% (${inputValues[FEATURES[ctx.dataIndex]]} raw)` }
+              }
+            }
+          }
+        });
+      } else {
+        document.getElementById('crop-error-msg').textContent = d.error || 'Prediction failed.';
+        document.getElementById('crop-error').classList.remove('hidden');
+      }
+    } catch {
+      document.getElementById('crop-error-msg').textContent = 'Network error — please try again.';
+      document.getElementById('crop-error').classList.remove('hidden');
+    } finally {
+      setLoading(btn, false);
+    }
+  });
+
+  // ── Generic disease detection ────────────────────────────────────────
+  function setupDiseaseTab(prefix, endpoint) {
+    const dropZone   = document.getElementById(`${prefix}-drop-zone`);
+    const fileInput  = document.getElementById(`${prefix}-file-input`);
+    const previewImg = document.getElementById(`${prefix}-preview-img`);
+    const dropInner  = document.getElementById(`${prefix}-drop-inner`);
+    const detectBtn  = document.getElementById(`${prefix}-detect-btn`);
+    let currentFile  = null;
+
+    function loadFile(file) {
+      if (!file || !file.type.startsWith('image/')) return;
+      currentFile = file;
+      const reader = new FileReader();
+      reader.onload = ev => {
+        previewImg.src = ev.target.result;
+        previewImg.classList.remove('hidden');
+        dropInner.classList.add('hidden');
+        dropZone.classList.add('has-preview');
+      };
+      reader.readAsDataURL(file);
+      detectBtn.disabled = false;
+      hideAll(`${prefix}-result`, `${prefix}-error`);
+    }
+
+    dropZone.addEventListener('dragover',  e  => { e.preventDefault(); dropZone.classList.add('dragover'); });
+    dropZone.addEventListener('dragleave', ()  => dropZone.classList.remove('dragover'));
+    dropZone.addEventListener('drop',      e  => { e.preventDefault(); dropZone.classList.remove('dragover'); loadFile(e.dataTransfer.files[0]); });
+    dropZone.addEventListener('click',     e  => { if (e.target !== fileInput && !e.target.closest('label')) fileInput.click(); });
+    dropZone.addEventListener('keydown',   e  => { if (e.key === 'Enter' || e.key === ' ') fileInput.click(); });
+    fileInput.addEventListener('change',   ()  => loadFile(fileInput.files[0]));
+    previewImg.addEventListener('click',   ()  => fileInput.click());
+
+    detectBtn.addEventListener('click', async () => {
+      if (!currentFile) return;
+      hideAll(`${prefix}-result`, `${prefix}-error`);
+      setLoading(detectBtn, true);
+
+      try {
+        const fd  = new FormData();
+        fd.append('image', currentFile);
+        const res = await fetch(endpoint, { method: 'POST', body: fd });
+        const d   = await res.json();
+
+        if (!res.ok || d.error) {
+          document.getElementById(`${prefix}-error-msg`).textContent = d.error || 'Server error.';
+          document.getElementById(`${prefix}-error`).classList.remove('hidden');
+          return;
+        }
+
+        if (d.valid === false) {
+          document.getElementById(`${prefix}-error-msg`).textContent = d.message || 'Not a valid grape leaf image.';
+          document.getElementById(`${prefix}-error`).classList.remove('hidden');
+          return;
+        }
+
+        const badge = document.getElementById(`${prefix}-badge`);
+        badge.textContent = d.is_healthy ? '✅ Healthy Plant' : '🦠 Disease Detected';
+        badge.className   = 'result-badge ' + (d.is_healthy ? 'badge-healthy' : 'badge-disease');
+
+        document.getElementById(`${prefix}-cond`).textContent = d.condition;
+
+        const fill  = document.getElementById(`${prefix}-conf-fill`);
+        const label = document.getElementById(`${prefix}-conf-label`);
+        fill.style.width      = `${d.confidence}%`;
+        fill.style.background = d.is_healthy ? 'var(--green)' : 'var(--amber)';
+        label.textContent     = `${d.confidence}% confidence`;
+
+        const top3div = document.getElementById(`${prefix}-top3`);
+        top3div.innerHTML = '';
+        d.top3.forEach((item, i) => {
+          const row = document.createElement('div');
+          row.className = 'top3-row' + (i === 0 ? ' top3-first' : '');
+          row.innerHTML = `
+            <span class="top3-rank">${i + 1}</span>
+            <span class="top3-label">${item.label}</span>
+            <span class="top3-conf">${item.confidence}%</span>
+          `;
+          top3div.appendChild(row);
+        });
+
+        document.getElementById(`${prefix}-result`).classList.remove('hidden');
+      } catch {
+        document.getElementById(`${prefix}-error-msg`).textContent = 'Network error — please try again.';
+        document.getElementById(`${prefix}-error`).classList.remove('hidden');
+      } finally {
+        setLoading(detectBtn, false);
+      }
+    });
+  }
+
+  // Initialize grape tab only
+  setupDiseaseTab('grape', '/predict_grape');
+  </script>
+</body>
+</html>

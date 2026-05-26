@@ -1,0 +1,56 @@
+{
+  "Random Forest": {
+    "train_acc": 100.0,
+    "test_acc": 99.55,
+    "cv_mean": 99.45,
+    "cv_std": 0.34,
+    "f1": 99.55,
+    "recall": 99.55,
+    "train_time": 0.484
+  },
+  "Gradient Boosting": {
+    "train_acc": 100.0,
+    "test_acc": 98.86,
+    "cv_mean": 99.09,
+    "cv_std": 0.32,
+    "f1": 98.87,
+    "recall": 98.86,
+    "train_time": 24.368
+  },
+  "Decision Tree": {
+    "train_acc": 100.0,
+    "test_acc": 97.95,
+    "cv_mean": 98.68,
+    "cv_std": 0.33,
+    "f1": 97.94,
+    "recall": 97.95,
+    "train_time": 0.026
+  },
+  "K-Nearest Neighbors": {
+    "train_acc": 98.52,
+    "test_acc": 97.73,
+    "cv_mean": 97.95,
+    "cv_std": 0.14,
+    "f1": 97.72,
+    "recall": 97.73,
+    "train_time": 0.032
+  },
+  "SVM": {
+    "train_acc": 98.58,
+    "test_acc": 98.41,
+    "cv_mean": 98.27,
+    "cv_std": 0.18,
+    "f1": 98.4,
+    "recall": 98.41,
+    "train_time": 0.046
+  },
+  "Logistic Regression": {
+    "train_acc": 97.39,
+    "test_acc": 97.27,
+    "cv_mean": 97.14,
+    "cv_std": 0.99,
+    "f1": 97.25,
+    "recall": 97.27,
+    "train_time": 0.181
+  }
+}
